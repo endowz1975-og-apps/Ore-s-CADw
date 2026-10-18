@@ -1,6 +1,20 @@
+<!doctype html>
+<html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ore's-CADw</title>
+<meta name="description" content="ブラウザで使う2D作図ツール。線・円・寸法・レイヤー・ブロックで図面を描き、PDF・PNG・DXFに書き出せます。">
+<meta name="theme-color" content="#F6F8F7">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- URLを貼った時のプレビュー（LINE・Teams・Slack など） -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ore's-CADw">
+<meta property="og:description" content="ブラウザで使う2D作図ツール。線・円・寸法・レイヤー・ブロックで図面を描き、PDF・PNG・DXFに書き出せます。">
+<meta property="og:url" content="https://orescad.endowz1975.workers.dev/">
+<meta property="og:image" content="https://orescad.endowz1975.workers.dev/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
@@ -49,6 +63,9 @@ body{background:var(--ground);color:var(--ink);font-family:var(--ui);font-size:1
 .colophon{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .colophon .logo{font-size:16px}
 .colophon p{flex-basis:100%;margin:2px 0 0;font-size:12.5px;font-style:italic;color:var(--muted);line-height:1.6}
+.notice{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.75;color:var(--muted)}
+.notice h3{margin:0 0 2px;font-size:12.5px;color:inherit;font-weight:700}
+.notice h3+p{margin-top:0}.notice p{margin:0 0 8px}.notice p:last-child{margin-bottom:0}.notice a{color:inherit}
 .ed{font-size:11px;font-style:italic;color:var(--muted);letter-spacing:.02em}
 .ver{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 7px;cursor:help}
 @media (max-width:640px){.ed{display:none}}
@@ -675,6 +692,17 @@ kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border
       <span class="logo"><b>Ore's</b>-CAD<i class="w">w</i></span> <span class="ed">Custom Edition</span> <span class="ver">β</span>
       <p>Of my own, built by me, for myself.<br>Forever in Beta.</p>
     </footer>
+    <!-- ご利用にあたって（無保証・免責）とライセンス -->
+    <section class="notice">
+      <h3>ご利用にあたって</h3>
+      <p>寸法や面積などの表示は目安です。製作・手配の前に、<b>元の図面・現物で必ず確認</b>してください。<br>
+      本アプリは個人が開発したもので、作図・計算の結果について保証するものではありません。本アプリの利用によって生じた損害（表示や出力の誤り、データの消失などを含む）について、開発者は責任を負いません。ご自身の判断と責任でお使いください。<br>
+      図面は、この端末のこのブラウザの中に保存されます（ブラウザのデータを消すと図面も消えます）。大事な図面は、画面上の図面名のボタン →「ファイルに書き出す」でファイルに保存してください。</p>
+      <h3>ライセンス</h3>
+      <p>MIT ライセンスのオープンソースです。著作権表示とライセンスの全文（<a href="LICENSE.txt" target="_blank" rel="noopener">LICENSE.txt</a>）を残せば、だれでも自由に使う・直す・配ることができます。「現状のまま」提供され、どんな保証もありません。<br>
+      Copyright (c) 2026 endowz1975<br>
+      PDF の作成に jsPDF（MIT License）を使用しています（作成の時に通信が必要です）。文字は Google Fonts（Dela Gothic One・IBM Plex Mono・Zen Kaku Gothic New、SIL Open Font License）です。</p>
+    </section>
   </div>
 </div>
 
@@ -5146,3 +5174,16 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 if(document.fonts)document.fonts.ready.then(render);
 })();
 </script>
+<script>
+// オフラインで使えるようにする（新しい版が届いたら確認して切り替える）
+if('serviceWorker' in navigator && location.protocol!=='file:' && !window.claude){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload();}});
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const ask=(w)=>{if(w&&navigator.serviceWorker.controller&&confirm('アプリの新しいバージョンがあります。今すぐ更新しますか？'))w.postMessage('SKIP_WAITING');};
+    if(reg.waiting)ask(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')ask(w);});});
+  }).catch(()=>{});
+}
+</script>
+</html>
