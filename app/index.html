@@ -5177,8 +5177,9 @@ if(document.fonts)document.fonts.ready.then(render);
 <script>
 // オフラインで使えるようにする（新しい版が届いたら確認して切り替える）
 if('serviceWorker' in navigator && location.protocol!=='file:' && !window.claude){
-  let reloading=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload();}});
+  // 初めて開いた時（まだ前の版が無い時）は読み直さない。更新で切り替わった時だけ読み直す
+  let reloading=false;const hadCtl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloading){reloading=true;location.reload();}});
   navigator.serviceWorker.register('sw.js').then(reg=>{
     const ask=(w)=>{if(w&&navigator.serviceWorker.controller&&confirm('アプリの新しいバージョンがあります。今すぐ更新しますか？'))w.postMessage('SKIP_WAITING');};
     if(reg.waiting)ask(reg.waiting);
