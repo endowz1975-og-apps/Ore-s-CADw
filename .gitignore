@@ -1,0 +1,7 @@
+# 古い版の置き場（手元に残すだけで、履歴には入れない）
+Old/
+# wrangler が使う作業用ファイル
+.wrangler
+.dev.vars*
+.env*
+node_modules/
