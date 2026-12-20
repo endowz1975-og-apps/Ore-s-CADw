@@ -557,12 +557,12 @@ kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border
     <ul class="f-list" id="f-list"></ul>
     <div class="f-file">
       <h3>ファイルでやり取り</h3>
-      <p><strong>ふだんの保存・受け渡しは図面ファイル（.ncad.json）</strong>を使います。寸法のつながり・穴のまとめ・ブロック・図枠など、Ore's-CADwの情報が全部残ります。</p>
-      <p><strong>ほかのCAD（AutoCAD・Jw_cad・Inventorなど）とのやり取りはDXF</strong>です。DXFは開くこともでき、画層・線種・色も引き継ぎます。DXFにすると寸法などはただの線と文字になるので、元の図面は.ncad.jsonでも残しておいてください。DWGは、InventorなどでDXFに保存し直してから開いてください。ファイルは画面にドラッグ＆ドロップしても開けます。</p>
+      <p><strong>ふだんの保存・受け渡しは図面ファイル（.cdnyar）</strong>を使います。寸法のつながり・穴のまとめ・ブロック・図枠など、Ore's-CADwの情報が全部残ります。</p>
+      <p><strong>ほかのCAD（AutoCAD・Jw_cad・Inventorなど）とのやり取りはDXF</strong>です。DXFは開くこともでき、画層・線種・色も引き継ぎます。DXFにすると寸法などはただの線と文字になるので、元の図面は.cdnyarでも残しておいてください。DWGは、InventorなどでDXFに保存し直してから開いてください。ファイルは画面にドラッグ＆ドロップしても開けます。</p>
       <div class="f-row">
         <button class="btn" id="f-export">ファイルに書き出す</button>
         <button class="btn" id="f-import">ファイルから開く</button>
-        <input type="file" id="f-input" accept=".json,.txt,.dxf,.DXF,application/json" hidden>
+        <input type="file" id="f-input" hidden>
       </div>
       <details id="f-text-box">
         <summary>ファイルを保存できない時（テキストでやり取り）</summary>
@@ -725,7 +725,7 @@ kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border
     </div>
     <div id="pane-dxf" style="display:grid;gap:10px" hidden>
       <p>AutoCAD・Jw_cad・Inventorなどで開けるDXF（R12・単位mm）です。画層は OUTLINE（外形）・HIDDEN（かくれ線）・CENTER（中心線）・HOLE（穴）・DIM（寸法）・NOTE（注記）に分かれ、つながった線は1本のポリラインにまとめます。</p>
-      <p>※ ほかのCADに渡すための形式です。寸法のつながりなどは残らないので、Ore's-CADwで続きを描く図面は、左上の図面名から保存（.ncad.json）しておいてください。</p>
+      <p>※ ほかのCADに渡すための形式です。寸法のつながりなどは残らないので、Ore's-CADwで続きを描く図面は、左上の図面名から保存（.cdnyar）しておいてください。</p>
       <div><button class="btn tog" id="dxf-inv" aria-pressed="false" title="Inventorのスケッチに取り込んで、そのまま押し出せる形だけを出します"><span class="box"></span>Inventor向け（形だけ：寸法・注記・中心線を除く）</button></div>
       <p id="dxf-howto">コピーしてメモ帳に貼り付け、拡張子を <code>.dxf</code> にして保存してください。</p>
       <textarea id="dxf-out" readonly spellcheck="false"></textarea>
@@ -750,6 +750,7 @@ kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border
   </div>
 </div>
 
+<script src="nyar.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -4444,7 +4445,7 @@ const COMMANDS=[
   {g:'図面',n:'図面を保存',k:'ほぞん hozon save',key:'Ctrl+S',run:()=>saveDoc(false)},
   {g:'図面',n:'図面を開く（保存した一覧）',k:'ひらく いちらん hiraku open list',key:'Ctrl+O',run:openFiles},
   {g:'図面',n:'新しい図面',k:'あたらしい しんき new',run:()=>{if(unsavedWork()){openFiles();toast('保存していない図面があります。保存するか「新しい図面」をもう一度押してください',3600);}else $('#f-new').click();}},
-  {g:'図面',n:'ファイルに書き出す（.json）',k:'ふぁいる かきだし export file json',run:()=>{openFiles();$('#f-export').click();}},
+  {g:'図面',n:'ファイルに書き出す（.cdnyar）',k:'ふぁいる かきだし export file cdnyar json',run:()=>{openFiles();$('#f-export').click();}},
   {g:'図面',n:'ファイルから開く',k:'ふぁいる ひらく import open file',run:()=>{openFiles();$('#f-import').click();}},
   {g:'図面',n:'DXFを開く（ほかのCADの図面）',k:'dxf ひらく よみこみ import open autocad jw',run:()=>{openFiles();$('#f-import').click();}},
   {g:'表示',n:'画層…',k:'がそう れいやー layer 表示 非表示 ロック',run:()=>openLayerPop()},
@@ -4918,7 +4919,8 @@ function cloudStore(db,uid){
 let store=localStore,saving=null,autoTimer=0;
 const newId=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const maxId=list=>list.reduce((m,s)=>Math.max(m,s.id||0,s.type==='group'?maxId(s.items):0),0);
-function drawingJSON(){return JSON.stringify({app:FILE_APP,version:1,name:doc.name,grid:U,nid,shapes,sheet,layers,curLayer});}
+function drawingData(){return {app:FILE_APP,version:1,name:doc.name,grid:U,nid,shapes,sheet,layers,curLayer};}
+function drawingJSON(){return JSON.stringify(drawingData());}
 function updateDocUI(){
   $('#doc-name').textContent=doc.name;
   const st=$('#doc-state');
@@ -4935,7 +4937,7 @@ async function saveDoc(auto){
   clearTimeout(autoTimer);
   if(saving){await saving;if(!dirty&&doc.id&&doc.store===store.kind)return true;}
   if(snapSize>(store.kind==='cloud'?240000:BIG_DOC)){
-    if(!auto)toast(store.kind==='cloud'?'図面が大きすぎてクラウドに保存できません。「ファイルに書き出す」を使ってください':'図面が大きすぎてブラウザ内には保存できません。「ファイルに書き出す」で .ncad.json を保存してください',4600);
+    if(!auto)toast(store.kind==='cloud'?'図面が大きすぎてクラウドに保存できません。「ファイルに書き出す」を使ってください':'図面が大きすぎてブラウザ内には保存できません。「ファイルに書き出す」で .cdnyar を保存してください',4600);
     if(doc.id&&!saving){doc.id=null;doc.store=null;updateDocUI();} // 自動保存を止める
     return false;
   }
@@ -5065,8 +5067,9 @@ const safeName=s=>(s||'図面').replace(/[\\/:*?"<>|]/g,'_').slice(0,60);
 $('#f-export').onclick=async()=>{
   const big=snapSize>BIG_DOC;
   if(big&&!canOfferFile()){toast('図面が大きすぎて、ここではテキストで書き出せません',4000);return;}
-  const data=await busy('ファイルを作っています…',()=>new Blob([drawingJSON()],{type:'application/json'}));
-  const r=await offerFile(safeName(doc.name)+'.ncad.json',data);
+  // ふだんは Ore-Apps 共通の .cdnyar。claude.ai 上の版は保存できる拡張子が限られるので、以前の .ncad.json のまま
+  const data=await busy('ファイルを作っています…',()=>dlCap?new Blob([drawingJSON()],{type:'application/json'}):Nyar.build(nyarApp,drawingData()));
+  const r=await offerFile(safeName(doc.name)+(dlCap?'.ncad.json':Nyar.ext(nyarApp)),data);
   if(r==='unavailable'){const box=$('#f-text-box');box.open=true;$('#f-text').value=drawingJSON();toast('ここではファイルを保存できないので、テキストで書き出しました',3200);}
 };
 $('#f-import').onclick=e=>{if(armed(e.currentTarget,'ファイルから開く','今の図面は消えます。もう一度'))$('#f-input').click();};
@@ -5077,10 +5080,30 @@ function openText(text,name){
   closeFiles();toast('「'+doc.name+'」を開きました。残しておく時は「保存」してください',3200);
   return true;
 }
-$('#f-input').addEventListener('change',e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+// 図面ファイルを開く：.cdnyar（Ore-Apps 共通の Nyar 形式、nyar.js）と、以前の .ncad.json・.json・.txt、DXF
+const nyarApp='orescad';
+$('#f-input').accept=Nyar.accept(nyarApp,'.ncad.json','.json','.txt','.dxf','.DXF','application/json');
+async function openFileObj(f){
   if(/\.dxf$/i.test(f.name)){openDxfFile(f);return;}
-  const rd=new FileReader();rd.onload=()=>openText(String(rd.result),f.name.replace(/\.ncad\.json$|\.json$|\.txt$/i,''));rd.onerror=()=>toast('ファイルを読めませんでした',3000);rd.readAsText(f);
+  const name=f.name.replace(/\.cdnyar$|\.ncad\.json$|\.json$|\.txt$/i,'');
+  let text;
+  try{const n=await Nyar.read(f,[nyarApp]);text=n?n.manifest:await f.text();}
+  catch(e){
+    if(Nyar.isOtherApp(e))Nyar.showOtherApp(e);
+    else toast(e&&e.message==='format'?"Ore's-CADwの図面ファイルではないようです":'ファイルを読めませんでした',3200);
+    return;
+  }
+  openText(text,name);
+}
+$('#f-input').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(f)openFileObj(f);
+});
+// インストールしたアプリで .cdnyar をダブルクリックしたとき
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{
+  const h=p.files&&p.files[0];if(!h)return;
+  const f=await h.getFile();
+  if(unsavedWork()&&!confirm('保存していない図面があります。\n「'+f.name+'」を開くと、今の図面は消えます。開きますか？'))return;
+  openFileObj(f);
 });
 $('#f-text-copy').onclick=e=>{
   if(snapSize>BIG_DOC){toast('図面が大きすぎてテキストではコピーできません。「ファイルに書き出す」を使ってください',4200);return;}
@@ -5098,8 +5121,7 @@ stage.addEventListener('drop',e=>{
   const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
   if(unsavedWork()&&!dropArmed){dropArmed=true;setTimeout(()=>dropArmed=false,6000);toast('保存していない図面があります。先に「図面」から保存するか、もう一度落とすと開きます',3600);return;}
   dropArmed=false;
-  if(/\.dxf$/i.test(f.name)){openDxfFile(f);return;}
-  const rd=new FileReader();rd.onload=()=>openText(String(rd.result),f.name.replace(/\.ncad\.json$|\.json$|\.txt$/i,''));rd.readAsText(f);
+  openFileObj(f);
 });
 // 画像・DXFの保存ボタン
 $('#pdf-save').onclick=()=>{prOpt.range='sheet';openPrint();};
